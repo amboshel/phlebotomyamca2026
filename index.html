@@ -184,12 +184,15 @@
             { q: "Agency mandating written exposure plan?", a: "OSHA" },
             { q: "Normal BP for an adult?", a: "120/80" },
             { q: "Outside normal BP range (high)?", a: "139/94" },
+            { q: "If a coworker comes back late from lunch and asks you to cover for him or her, what will you do?", a: "Tell them you cannot cover for them" },
             { q: "Test collected in an amber colored tube?", a: "Bilirubin" },
+            { q: "Abbreviation: FBS", a: "Fasting blood sugar" },
             { q: "Abbreviation: QID", a: "4 times daily" },
             { q: "Abbreviation: PP", a: "Post Prandial (after a meal)" },
             { q: "Abbreviation: NPO", a: "Nothing Post Oral (NO food/drink)" },
             { q: "Abbreviation: HS", a: "Hours of sleep" },
             { q: "Word Association: Pepsi can", a: "Aluminum in a royal blue tube" },
+            { q: "Word Association: Bili and Amber have a great relationship", a: "amber colored tube" },
             { q: "Word Association: Salty Banana", a: "Electrolyte panel (sodium, potassium)" },
             { q: "Word Association: Who's your daddy?", a: "Chain of custody for paternity testing" }
         ];
@@ -237,7 +240,6 @@
                 currentIndex++;
                 updateUI();
             } else {
-                // Circular or message? Let's go to start
                 currentIndex = 0;
                 updateUI();
             }
@@ -267,7 +269,10 @@
 
         // Keyboard support
         document.addEventListener('keydown', (e) => {
-            if (e.code === 'Space') flipCard();
+            if (e.code === 'Space') {
+                e.preventDefault();
+                flipCard();
+            }
             if (e.code === 'ArrowRight') nextCard();
             if (e.code === 'ArrowLeft') prevCard();
         });
