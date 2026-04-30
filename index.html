@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AMCA Phlebotomy Study App</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .perspective {
+            perspective: 1000px;
+        }
+        .preserve-3d {
+            transform-style: preserve-3d;
+        }
+        .backface-hidden {
+            backface-visibility: hidden;
+        }
+        .rotate-y-180 {
+            transform: rotateY(180deg);
+        }
+        .card-flip {
+            transform: rotateY(180deg);
+        }
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center p-4 md:p-8">
+
+    <!-- Header -->
+    <header class="w-full max-w-2xl mb-8 text-center">
+        <h1 class="text-3xl font-bold text-slate-800 mb-2">Phlebotomy Study Guide</h1>
+        <p class="text-slate-500">AMCA Certification Prep</p>
+    </header>
+
+    <!-- Main Container -->
+    <div class="w-full max-w-2xl flex flex-col gap-6">
+        
+        <!-- Progress Bar -->
+        <div class="w-full bg-slate-200 rounded-full h-2.5">
+            <div id="progress-bar" class="bg-blue-600 h-2.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+        <div class="flex justify-between text-sm text-slate-600 font-medium">
+            <span id="card-index">Card 1 of 0</span>
+            <span id="progress-percent">0% Complete</span>
+        </div>
+
+        <!-- Flashcard -->
+        <div class="perspective h-80 w-full cursor-pointer" onclick="flipCard()">
+            <div id="flashcard-inner" class="relative w-full h-full transition-transform duration-500 preserve-3d">
+                <!-- Front -->
+                <div class="absolute w-full h-full bg-white border-2 border-slate-200 rounded-2xl shadow-xl flex items-center justify-center p-8 backface-hidden text-center">
+                    <p id="card-front" class="text-xl md:text-2xl font-medium text-slate-800 leading-relaxed">
+                        Loading questions...
+                    </p>
+                </div>
+                <!-- Back -->
+                <div class="absolute w-full h-full bg-blue-600 border-2 border-blue-700 rounded-2xl shadow-xl flex items-center justify-center p-8 backface-hidden rotate-y-180 text-center text-white">
+                    <p id="card-back" class="text-xl md:text-2xl font-bold leading-relaxed">
+                        Loading answers...
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Controls -->
+        <div class="grid grid-cols-2 gap-4 mt-4">
+            <button onclick="prevCard()" class="bg-white border-2 border-slate-200 hover:bg-slate-50 text-slate-700 py-4 px-6 rounded-xl font-bold transition-colors flex items-center justify-center gap-2">
+                ← Previous
+            </button>
+            <button onclick="nextCard()" class="bg-blue-600 hover:bg-blue-700 text-white py-4 px-6 rounded-xl font-bold shadow-lg shadow-blue-200 transition-all flex items-center justify-center gap-2">
+                Next →
+            </button>
+        </div>
+
+        <!-- Secondary Controls -->
+        <div class="flex justify-center gap-4 mt-2">
+            <button onclick="shuffleDeck()" class="text-sm text-slate-500 hover:text-blue-600 font-medium transition-colors flex items-center gap-1">
+                ↺ Shuffle Deck
+            </button>
+            <span class="text-slate-300">|</span>
+            <button onclick="resetDeck()" class="text-sm text-slate-500 hover:text-red-600 font-medium transition-colors">
+                Reset Progress
+            </button>
+        </div>
+    </div>
+
+    <!-- Instruction -->
+    <p class="mt-12 text-slate-400 text-sm italic">Tip: Tap the card to flip it over.</p>
+
+    <script>
+        const studyData = [
+            { q: "If asked to draw red, light blue, blood cultures and lavender, which is last?", a: "Lavender" },
+            { q: "What is the recommended disinfectant to clean up blood, or other bodily fluid contamination?", a: "Sodium Hypochlorite (bleach)" },
+            { q: "Informed consent is required for:", a: "Invasive surgery and Biopsy" },
+            { q: "Red top used for the following tests:", a: "Blood pregnancy and hepatic panel" },
+            { q: "Which vein is the first choice for a routine venipuncture?", a: "Median cubital" },
+            { q: "Tiger top is used for:", a: "Thyroid panel" },
+            { q: "After the needle is withdrawn, what is the NEXT step?", a: "Activate the safety" },
+            { q: "Is it okay to use 70% isopropyl alcohol for cleansing the site when drawing blood for ethanol testing?", a: "NO" },
+            { q: "What is the FIRST thing you will do in case of an accidental needle stick?", a: "Wash the site for 30/60 seconds with soap and water" },
+            { q: "When drawing from a patient who has had a mastectomy where is the appropriate place to draw?", a: "Opposite side in the hand" },
+            { q: "What is the best site for a dermal puncture on an adult?", a: "Middle Finger" },
+            { q: "If the processing lab is backed up on resulting, what will you do with your samples?", a: "Send them anyway" },
+            { q: "When drawing from an HIV patient, what extra precautions do you need to take?", a: "None, always wear gloves" },
+            { q: "What would be a reason for a light blue top to be rejected for processing?", a: "QNS" },
+            { q: "What is the proper blood to additive ratio for a light blue top tube?", a: "9:1" },
+            { q: "When does a phlebotomist wash their hands?", a: "Before and after the draw" },
+            { q: "What PPE is required when drawing blood and handling blood products?", a: "Gloves" },
+            { q: "What is the additive in a dark green tube?", a: "Sodium Heparin" },
+            { q: "How do you explain a phlebotomy procedure to a young child?", a: "In simple terms" },
+            { q: "What uses heat, steam, and chemicals?", a: "Sterilization" },
+            { q: "What can be caused by leaving the tourniquet on too long?", a: "Hemoconcentration" },
+            { q: "What are the special handling requirements for an ammonia sample?", a: "Place on ice" },
+            { q: "If a hematoma starts to form and the patient says it hurts what should the Phlebotomist do?", a: "Stop the draw, apply pressure, reassess" },
+            { q: "What BBP can remain on surfaces up to 7 days if not properly disinfected?", a: "HBV (hepB)" },
+            { q: "If a Dr. orders a CMP, CBC, PT and blood cultures what is the correct order of draw?", a: "Blood cultures, Light blue, SST (Gold) and lavender" },
+            { q: "Where is the proper place for the tourniquet to be placed during a venipuncture?", a: "3 to 4 inches above the site" },
+            { q: "What is the appropriate equipment used for a hand draw?", a: "23-gauge butterfly" },
+            { q: "What does warming the site do?", a: "Increases localized blood flow" },
+            { q: "What is proper needle angle for a routine ETS blood draw?", a: "15-30 degrees" },
+            { q: "Where does FDP (fibrin degradation products) go for processing?", a: "Coagulation" },
+            { q: "What is the purpose of checking the armband on an in-patient who has lab orders?", a: "Avoiding patient identification errors" },
+            { q: "If a patient extends his or her arm, this is an example of what type of consent?", a: "Implied consent" },
+            { q: "#1 way to prevent cross contamination of micro-organisms from one patient to another?", a: "Hand washing (Hand decontamination)" },
+            { q: "How long should specimen drawn in SST sit and clot before centrifugation?", a: "30 to 60 minutes" },
+            { q: "Max time a specimen (plasma or serum) should be left at room temp before centrifugation?", a: "2 hours" },
+            { q: "Right to refuse medical procedures and be informed of consequences?", a: "Patient bill of rights" },
+            { q: "If a patient is on blood thinners or an aspirin regimen what should be used after the draw?", a: "Coban wrap" },
+            { q: "Out of Red, green, light blue, and lavender tubes which will produce serum?", a: "Red" },
+            { q: "What agency is responsible for the health and safety of workers?", a: "OSHA" },
+            { q: "Once the draw is complete, what is the next step?", a: "Dispose of needle into sharps container" },
+            { q: "Why is it important to ask for feedback when communicating with a patient?", a: "To make sure they understand" },
+            { q: "What type of isolation requires special handling and ventilation?", a: "Airborne isolation" },
+            { q: "If a specimen is lipemic, what can this be an indication of?", a: "Patient not fasting" },
+            { q: "What is used to collect DNA samples by swabbing inside the cheek?", a: "Buccal swab" },
+            { q: "Purpose of patient ID numbers being on the tube labels?", a: "Avoiding confusing patients with same name" },
+            { q: "When drawing multiple tubes, when would the tourniquet be released?", a: "As soon as blood flow is established" },
+            { q: "What department is responsible for sterile supplies?", a: "Central supply" },
+            { q: "What is the most important part of blood culture collection?", a: "Aseptic procedure (cleansing the site)" },
+            { q: "If you have orders for PT from a patient with IV's in both arms, where would you draw?", a: "The hand" },
+            { q: "At what age and weight will you no longer perform a heel puncture?", a: "Older than 12 months and more than 21 pounds" },
+            { q: "What happens if you draw EDTA tube before a serum tube?", a: "Cross contamination (High Potassium, Low Calcium)" },
+            { q: "What does the term hematoma mean?", a: "Blood leaking from the vessel under the skin" },
+            { q: "Special handling requirements for vitamin B12?", a: "Protect from light" },
+            { q: "Bleeding timed test: how high should BP cuff be inflated?", a: "40mm Hg" },
+            { q: "Sweating, pale, and blurred vision can be signs of what?", a: "Vasovagal Syncope" },
+            { q: "Coagulation tests performed at bedside/POC?", a: "PTT and INR" },
+            { q: "What tube is a CBC collected in?", a: "Lavender" },
+            { q: "What tube is an Erythrocyte Sedimentation Rate (ESR) drawn in?", a: "Lavender" },
+            { q: "According to OSHA why do we activate the safety feature?", a: "To prevent accidental needle sticks" },
+            { q: "What does FBS stand for?", a: "Fasting blood sugar" },
+            { q: "Normal range for fasting glucose for an adult?", a: "Anything under 100" },
+            { q: "What two analytes are included in an electrolyte panel?", a: "Sodium and potassium" },
+            { q: "Drawing blood without consent can be charged as:", a: "Battery" },
+            { q: "What is the substance at the bottom of a serum separator tube (SST)?", a: "Thixotropic gel" },
+            { q: "What color top will an aluminum test be drawn in?", a: "Royal blue" },
+            { q: "How many tubes are needed for a 3-hour GTT?", a: "4 tubes" },
+            { q: "When do you change out the sharps container?", a: "3/4 full" },
+            { q: "Order of draw for Hemoglobin A1C and PT/PTT?", a: "1. Light blue, 2. lavender" },
+            { q: "Special handling required for paternity testing?", a: "Chain of custody" },
+            { q: "Equipment for patient with small, fragile veins?", a: "Butterfly with syringe" },
+            { q: "Urine volume needed from adult female for STD testing?", a: "20/30 mls" },
+            { q: "If patient is for PT/INR test, what medication are they likely on?", a: "Warfarin" },
+            { q: "Patient asks for results, what do you do?", a: "Advise them to make an appt with their Dr." },
+            { q: "Instructions for collecting a stool sample:", a: "Do not mix stool and urine" },
+            { q: "Instructions for a hemophiliac patient after draw:", a: "Hold pressure for 2 minutes" },
+            { q: "How often does a centrifuge need to be calibrated?", a: "Every 6 months" },
+            { q: "What test do you draw without a tourniquet?", a: "Lactic acid" },
+            { q: "Fainting vital sign to check before leaving?", a: "Pulse" },
+            { q: "How long can plasma sit at room temp?", a: "8 hours" },
+            { q: "How long to rotate NP swab in each nostril for Covid test?", a: "15 seconds" },
+            { q: "How to collect a POC glucose test?", a: "Strip and a drop of blood" },
+            { q: "If fasting patient indicates they are NOT fasting:", a: "Draw anyway and document 'non-fasting'" },
+            { q: "Suspected child or elder abuse/neglect procedure:", a: "Notify your supervisor" },
+            { q: "Step NO LONGER recommended for patient passing out:", a: "Ammonia inhalants" },
+            { q: "Fasting time for fasting blood sugar?", a: "8 hours" },
+            { q: "Documentation for chemical safety?", a: "SDS log" },
+            { q: "Equipment needed for urine C&S?", a: "Sterile cup and alcohol wipe" },
+            { q: "POC equipment maintenance in office?", a: "Quality Control Checks" },
+            { q: "Agency mandating written exposure plan?", a: "OSHA" },
+            { q: "Normal BP for an adult?", a: "120/80" },
+            { q: "Outside normal BP range (high)?", a: "139/94" },
+            { q: "Test collected in an amber colored tube?", a: "Bilirubin" },
+            { q: "Abbreviation: QID", a: "4 times daily" },
+            { q: "Abbreviation: PP", a: "Post Prandial (after a meal)" },
+            { q: "Abbreviation: NPO", a: "Nothing Post Oral (NO food/drink)" },
+            { q: "Abbreviation: HS", a: "Hours of sleep" },
+            { q: "Word Association: Pepsi can", a: "Aluminum in a royal blue tube" },
+            { q: "Word Association: Salty Banana", a: "Electrolyte panel (sodium, potassium)" },
+            { q: "Word Association: Who's your daddy?", a: "Chain of custody for paternity testing" }
+        ];
+
+        let currentDeck = [...studyData];
+        let currentIndex = 0;
+        let isFlipped = false;
+
+        const cardInner = document.getElementById('flashcard-inner');
+        const cardFront = document.getElementById('card-front');
+        const cardBack = document.getElementById('card-back');
+        const cardIndexText = document.getElementById('card-index');
+        const progressBar = document.getElementById('progress-bar');
+        const progressPercent = document.getElementById('progress-percent');
+
+        function updateUI() {
+            const card = currentDeck[currentIndex];
+            cardFront.textContent = card.q;
+            cardBack.textContent = card.a;
+            
+            // Update stats
+            cardIndexText.textContent = `Card ${currentIndex + 1} of ${currentDeck.length}`;
+            const progress = ((currentIndex + 1) / currentDeck.length) * 100;
+            progressBar.style.width = `${progress}%`;
+            progressPercent.textContent = `${Math.round(progress)}% Complete`;
+
+            // Reset flip state visually
+            if (isFlipped) {
+                isFlipped = false;
+                cardInner.classList.remove('card-flip');
+            }
+        }
+
+        function flipCard() {
+            isFlipped = !isFlipped;
+            if (isFlipped) {
+                cardInner.classList.add('card-flip');
+            } else {
+                cardInner.classList.remove('card-flip');
+            }
+        }
+
+        function nextCard() {
+            if (currentIndex < currentDeck.length - 1) {
+                currentIndex++;
+                updateUI();
+            } else {
+                // Circular or message? Let's go to start
+                currentIndex = 0;
+                updateUI();
+            }
+        }
+
+        function prevCard() {
+            if (currentIndex > 0) {
+                currentIndex--;
+                updateUI();
+            }
+        }
+
+        function shuffleDeck() {
+            for (let i = currentDeck.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [currentDeck[i], currentDeck[j]] = [currentDeck[j], currentDeck[i]];
+            }
+            currentIndex = 0;
+            updateUI();
+        }
+
+        function resetDeck() {
+            currentDeck = [...studyData];
+            currentIndex = 0;
+            updateUI();
+        }
+
+        // Keyboard support
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space') flipCard();
+            if (e.code === 'ArrowRight') nextCard();
+            if (e.code === 'ArrowLeft') prevCard();
+        });
+
+        // Initialize
+        updateUI();
+
+    </script>
+</body>
+</html>
